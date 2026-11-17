@@ -3,6 +3,7 @@
 #include "config/secrets.h"
 #include "extensions/AlarmExtension.h"
 #include "extensions/ProvisioningExtension.h"
+#include "services/BrightnessSteps.h"
 #include "services/DisplayService.h"
 #include "services/ModesService.h"
 #include "services/WebServerService.h"
@@ -441,10 +442,11 @@ void ButtonExtension::minus()
         DisplayService::setPower(true);
         return;
     }
-    const DisplayService::Brightness _brightness{DisplayService::getBrightness()};
-    if (_brightness != DisplayService::Brightness::DUTY1)
+    const uint8_t current{static_cast<uint8_t>(DisplayService::getBrightness())};
+    const uint8_t next{BrightnessSteps::stepDown(current)};
+    if (next != current)
     {
-        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(static_cast<uint8_t>(_brightness) - 1U));
+        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(next));
     }
 }
 
@@ -455,10 +457,11 @@ void ButtonExtension::plus()
         DisplayService::setPower(true);
         return;
     }
-    const DisplayService::Brightness _brightness{DisplayService::getBrightness()};
-    if (_brightness != DisplayService::Brightness::DUTY14)
+    const uint8_t current{static_cast<uint8_t>(DisplayService::getBrightness())};
+    const uint8_t next{BrightnessSteps::stepUp(current)};
+    if (next != current)
     {
-        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(static_cast<uint8_t>(_brightness) + 1U));
+        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(next));
     }
 }
 

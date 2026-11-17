@@ -63,11 +63,21 @@ void DisplayService::begin()
         dma_channel_configure(chip, &dma, &pio0->txf[chip], txBuffer[chip].data(), txBuffer[chip].size(), true);
     }
     ConfigHandler::get(name, "brightness", brightness);
+    const Brightness loaded{brightness};
     // Guard against a corrupt LittleFS brightness value blanking the panel.
+    // Duties 11/12/13 are valid chip codes but not user steps: 11 snaps to 10, 12 and 13 to 14.
     if (static_cast<uint8_t>(brightness) < static_cast<uint8_t>(Brightness::DUTY1) ||
         static_cast<uint8_t>(brightness) > static_cast<uint8_t>(Brightness::DUTY14))
     {
         brightness = Brightness::DUTY14;
+    }
+    else
+    {
+        brightness = static_cast<Brightness>(BrightnessSteps::snap(static_cast<uint8_t>(brightness)));
+    }
+    if (brightness != loaded)
+    {
+        ConfigHandler::set(name, "brightness", brightness);
     }
     KortlinjeFont font{};
     TextHandler("Hej! ♥", font).draw();
@@ -329,8 +339,11 @@ void DisplayService::onReceive(JsonObjectConst payload, std::string_view source)
 {
     if (payload["brightness"].is<uint8_t>())
     {
-        setBrightness(static_cast<Brightness>((payload["brightness"].as<uint8_t>()) +
-                                              static_cast<uint8_t>(Brightness::DUTY1) - 1U));
+        uint8_t duty{0U};
+        if (BrightnessSteps::fromLevel(payload["brightness"].as<uint8_t>(), duty))
+        {
+            setBrightness(static_cast<Brightness>(duty));
+        }
     }
     if (payload["power"].is<bool>())
     {
@@ -340,6 +353,7 @@ void DisplayService::onReceive(JsonObjectConst payload, std::string_view source)
 
 void DisplayService::setBrightness(Brightness _brightness)
 {
+    _brightness = static_cast<Brightness>(BrightnessSteps::snap(static_cast<uint8_t>(_brightness)));
     if (_brightness == brightness)
     {
         if (!power)
@@ -424,7 +438,7 @@ void DisplayService::setPower(bool enable)
 void DisplayService::transmit()
 {
     JsonDocument doc{};
-    doc["brightness"].set(static_cast<uint8_t>(brightness) + 1U - static_cast<uint8_t>(Brightness::DUTY1));
+    doc["brightness"].set(BrightnessSteps::level(static_cast<uint8_t>(brightness)));
     doc["power"].set(power);
     DeviceService::transmit(doc.as<JsonObjectConst>(), name);
 }

@@ -3,6 +3,7 @@
 #include "config/IkeaKortlinje.h"
 #include "config/secrets.h"
 #include "modules/ServiceModule.h"
+#include "services/BrightnessSteps.h"
 
 #include <array>
 #include <span>
@@ -16,14 +17,14 @@ public:
 
     enum class Brightness : uint8_t
     {
-        DUTY1 = 0b1000'1000U,
-        DUTY2 = 0b1000'1001U,
-        DUTY4 = 0b1000'1010U,
-        DUTY10 = 0b1000'1011U,
-        DUTY11 = 0b1000'1100U,
-        DUTY12 = 0b1000'1101U,
-        DUTY13 = 0b1000'1110U,
-        DUTY14 = 0b1000'1111U,
+        DUTY1 = BrightnessSteps::duty1,
+        DUTY2 = BrightnessSteps::duty2,
+        DUTY4 = BrightnessSteps::duty4,
+        DUTY10 = BrightnessSteps::duty10,
+        DUTY11 = BrightnessSteps::duty11,
+        DUTY12 = BrightnessSteps::duty12,
+        DUTY13 = BrightnessSteps::duty13,
+        DUTY14 = BrightnessSteps::duty14,
     };
 
     enum class Symbol : uint8_t
