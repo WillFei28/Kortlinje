@@ -20,6 +20,11 @@ import {
   Sidebar as ModeDrawSidebar,
 } from "../modes/Draw";
 import {
+  Main as ModeEtaMain,
+  name as ModeEtaName,
+  Sidebar as ModeEtaSidebar,
+} from "../modes/Eta";
+import {
   Link as ModeTickerLink,
   Main as ModeTickerMain,
   name as ModeTickerName,
@@ -50,6 +55,9 @@ export const Main: Component = () => (
     </Match>
     <Match when={getMode() === ModeDrawName}>
       <ModeDrawMain />
+    </Match>
+    <Match when={getMode() === ModeEtaName}>
+      <ModeEtaMain />
     </Match>
   </Switch>
 );
@@ -91,6 +99,9 @@ export const Sidebar: Component = () => {
         </Match>
         <Match when={getMode() === ModeDrawName}>
           <ModeDrawSidebar />
+        </Match>
+        <Match when={getMode() === ModeEtaName}>
+          <ModeEtaSidebar />
         </Match>
         <Match when={getMode() === ModeTickerName}>
           <ModeTickerSidebar />

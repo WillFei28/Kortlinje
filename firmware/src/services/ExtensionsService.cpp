@@ -6,6 +6,7 @@
 #include "extensions/ButtonExtension.h"
 #include "extensions/ClimateExtension.h"
 #include "extensions/DaylightExtension.h"
+#include "extensions/EtaPickerExtension.h"
 #include "extensions/EventStreamExtension.h"
 #include "extensions/MessageExtension.h"
 #include "extensions/MirrorExtension.h"
@@ -26,6 +27,7 @@ BatteryExtension battery{};
 ButtonExtension button{};
 ClimateExtension climate{};
 DaylightExtension daylight{};
+EtaPickerExtension etaPicker{};
 EventStreamExtension eventStream{};
 MessageExtension message{};
 MirrorExtension mirror{};
@@ -63,13 +65,14 @@ void ExtensionsService::handle()
 
 std::span<ExtensionModule *const> ExtensionsService::getAll()
 {
-    static constexpr std::array<ExtensionModule *, 15U> modules{
+    static constexpr std::array<ExtensionModule *, 16U> modules{
         &Extensions::alarm,
         &Extensions::alexa,
         &Extensions::battery,
         &Extensions::button,
         &Extensions::climate,
         &Extensions::daylight,
+        &Extensions::etaPicker,
         &Extensions::eventStream,
         &Extensions::message,
         &Extensions::mirror,
@@ -108,6 +111,10 @@ ExtensionModule *const ExtensionsService::getExtension(std::string_view extensio
     if (extensionName == DaylightExtension::name)
     {
         return &Extensions::daylight;
+    }
+    if (extensionName == EtaPickerExtension::name)
+    {
+        return &Extensions::etaPicker;
     }
     if (extensionName == EventStreamExtension::name)
     {

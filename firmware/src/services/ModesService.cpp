@@ -18,6 +18,7 @@
 #include "modes/DrawMode.h"
 #include "modes/EpochCounterMode.h"
 #include "modes/EqualizerMode.h"
+#include "modes/EtaMode.h"
 #include "modes/FireworkMode.h"
 #include "modes/GameOfLifeMode.h"
 #include "modes/GrainMode.h"
@@ -143,7 +144,7 @@ bool ModesService::getActive() { return active; }
 
 std::span<const std::string_view> ModesService::getCollection()
 {
-    static constexpr std::array<std::string_view, 30U> collection{
+    static constexpr std::array<std::string_view, 31U> collection{
         AnimationMode::name,
         BlindsMode::name,
         BlinkMode::name,
@@ -156,6 +157,7 @@ std::span<const std::string_view> ModesService::getCollection()
         DrawMode::name,
         EpochCounterMode::name,
         EqualizerMode::name,
+        EtaMode::name,
         FireworkMode::name,
         GameOfLifeMode::name,
         GrainMode::name,
@@ -229,6 +231,10 @@ std::unique_ptr<ModeModule> ModesService::getMode(std::string_view modeName)
     if (modeName == EqualizerMode::name)
     {
         return std::make_unique<EqualizerMode>();
+    }
+    if (modeName == EtaMode::name)
+    {
+        return std::make_unique<EtaMode>();
     }
     if (modeName == FireworkMode::name)
     {

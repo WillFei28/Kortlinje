@@ -5,6 +5,7 @@
 #include "extensions/ButtonExtension.h"
 #include "extensions/MqttExtension.h"
 #include "handlers/CertificateHandler.h"
+#include "services/HangTrace.h"
 #include "services/ModesService.h"
 
 #include <HTTPClient.h>
@@ -23,6 +24,7 @@
 
 void DeviceService::begin0()
 {
+    HangTrace::captureBoot();
     watchdog_enable(16'777U, true);
     constexpr auto banner{std::define_static_array(std::string{"Kortlinje v"} + Kortlinje::version + "\n")};
     Serial.write(banner.data(), banner.size());

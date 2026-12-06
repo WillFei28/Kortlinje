@@ -8,6 +8,7 @@
 #include "handlers/ConfigHandler.h"
 #include "handlers/TextHandler.h"
 #include "pio/display.pio.h"
+#include "services/BrightnessSteps.h"
 #include "services/DeviceService.h"
 
 #include <algorithm>
@@ -53,6 +54,12 @@ void DisplayService::begin()
         dma_channel_configure(chip, &dma, &pio0->txf[chip], txBuffer[chip][1U].data(), txBuffer[chip][1U].size(), true);
     }
     ConfigHandler::get(name, "brightness", brightness);
+    const Brightness loaded{brightness};
+    brightness = static_cast<Brightness>(BrightnessSteps::snap(static_cast<uint8_t>(brightness)));
+    if (brightness != loaded)
+    {
+        ConfigHandler::set(name, "brightness", brightness);
+    }
     manualBrightness = brightness;
     const KortlinjeFont font{};
     TextHandler("Hej! ♥", font).draw();
@@ -378,7 +385,7 @@ void DisplayService::onHomeAssistant(JsonDocument &discovery, std::string_view u
     JsonObject component{discovery[HomeAssistant::Abbreviations::components][id].to<JsonObject>()};
     component[HomeAssistant::Abbreviations::brightness_command_template].set(R"({"brightness":{{value}}})");
     component[HomeAssistant::Abbreviations::brightness_command_topic].set(displayCommandTopic);
-    component[HomeAssistant::Abbreviations::brightness_scale].set(8U);
+    component[HomeAssistant::Abbreviations::brightness_scale].set(static_cast<uint8_t>(BrightnessSteps::steps.size()));
     component[HomeAssistant::Abbreviations::brightness_state_topic].set(displayStateTopic);
     component[HomeAssistant::Abbreviations::brightness_value_template].set("{{value_json.brightness}}");
     component[HomeAssistant::Abbreviations::command_topic].set(displayCommandTopic);
@@ -407,7 +414,11 @@ void DisplayService::onReceive(JsonObjectConst payload, std::string_view source)
 {
     if (payload["brightness"].is<uint8_t>())
     {
-        setBrightness(static_cast<Brightness>(static_cast<uint8_t>(payload["brightness"].as<uint8_t>() - 1U)));
+        uint8_t duty{0U};
+        if (BrightnessSteps::fromLevel(payload["brightness"].as<uint8_t>(), duty))
+        {
+            setBrightness(static_cast<Brightness>(duty));
+        }
     }
     if (payload["power"].is<bool>())
     {
@@ -439,6 +450,7 @@ void DisplayService::setBit(size_t idx, bool lit)
  */
 void DisplayService::setBrightness(Brightness _brightness, bool wake)
 {
+    _brightness = static_cast<Brightness>(BrightnessSteps::snap(static_cast<uint8_t>(_brightness)));
     if (_brightness == brightness)
     {
         if (wake && !power)
@@ -539,7 +551,7 @@ void DisplayService::setPower(bool enable)
 void DisplayService::transmit()
 {
     JsonDocument doc{};
-    doc["brightness"].set(static_cast<uint8_t>(brightness) + 1U);
+    doc["brightness"].set(BrightnessSteps::level(static_cast<uint8_t>(brightness)));
     doc["power"].set(power);
     DeviceService::transmit(doc.as<JsonObjectConst>(), name);
 }

@@ -104,12 +104,12 @@ export const Sidebar: Component = () => {
           </button>
           <Tooltip
             text={`Brightness ${
-              Math.floor((([1, 2, 4, 10, 11, 12, 13, 14][getBrightness() - 1] - 1) / 13) * 99) + 1
+              Math.floor((([1, 2, 4, 10, 14][getBrightness() - 1] - 1) / 13) * 99) + 1
             } %`}
           >
             <input
               class="w-full"
-              max="8"
+              max="5"
               min="1"
               onInput={(e) => handleBrightness(e.currentTarget.valueAsNumber, false)}
               onKeyUp={() => handleBrightness(getBrightness())}

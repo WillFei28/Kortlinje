@@ -46,6 +46,41 @@ void ConnectivityService::begin()
 
 void ConnectivityService::handle()
 {
+    if (pendingHotspotToggle)
+    {
+        pendingHotspotToggle = false;
+        if (dnsRunning)
+        {
+            dns.stop();
+            dnsRunning = false;
+            hotspotActive = false;
+            static_cast<void>(WiFi.disconnectAP());
+            initStation();
+        }
+        else
+        {
+            if (routable)
+            {
+                onDisconnected();
+            }
+            WiFi.disconnect(true);
+            initHotspot();
+        }
+        return;
+    }
+    if (pendingHotspotExit)
+    {
+        pendingHotspotExit = false;
+        if (dnsRunning)
+        {
+            dns.stop();
+            dnsRunning = false;
+            hotspotActive = false;
+            static_cast<void>(WiFi.disconnectAP());
+            initStation();
+        }
+        return;
+    }
     if (tick)
     {
         tick = false;
@@ -181,6 +216,7 @@ void ConnectivityService::connect(std::string_view ssid, std::string_view psk)
     {
         dns.stop();
         dnsRunning = false;
+        hotspotActive = false;
         static_cast<void>(WiFi.disconnectAP());
         rp2040.reboot();
     }
@@ -200,6 +236,12 @@ void ConnectivityService::connect(std::string_view ssid, std::string_view psk)
     transmit();
 }
 
+void ConnectivityService::exitHotspot() { pendingHotspotExit = true; }
+
+bool ConnectivityService::isHotspot() { return hotspotActive; }
+
+void ConnectivityService::toggleHotspot() { pendingHotspotToggle = true; }
+
 /**
  * @brief Starts the Wi-Fi access point and wildcard DNS responder for hotspot operation.
  */
@@ -209,6 +251,7 @@ void ConnectivityService::initHotspot()
     WiFi.softAP(Kortlinje::device::name.data());
     dns.setErrorReplyCode(DNSReplyCode::NoError);
     dnsRunning = dns.start(53U, "*", WiFi.softAPIP());
+    hotspotActive = true;
     transmit();
 }
 

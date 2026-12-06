@@ -25,15 +25,21 @@ public:
     void handle();
 
     static void advertise(uint8_t humidity, int16_t temperatureC);
+    static void exitHotspot();
+    [[nodiscard]] static bool isHotspot();
     static void onHomeAssistant(JsonDocument &discovery, std::string_view unique);
     static void onReceive(JsonObjectConst payload, std::string_view source);
     static void onTimeOfDay();
+    static void toggleHotspot();
 
 private:
     bool dnsRunning{false};
+    static inline bool hotspotActive{false};
     bool mdns{false};
     static inline bool pendingAdvertise{false};
     static inline bool pendingConnect{false};
+    static inline bool pendingHotspotExit{false};
+    static inline bool pendingHotspotToggle{false};
     static inline bool pendingScan{false};
     static inline volatile bool pendingTime{false};
     bool routable{false};

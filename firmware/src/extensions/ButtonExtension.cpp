@@ -2,6 +2,10 @@
 
 #include "extensions/AlarmExtension.h"
 #include "extensions/PlaylistExtension.h"
+#include "modes/ClockMode.h"
+#include "modes/EtaMode.h"
+#include "services/BrightnessSteps.h"
+#include "services/ConnectivityService.h"
 #include "services/DisplayService.h"
 #include "services/ModesService.h"
 
@@ -41,6 +45,39 @@ void ButtonExtension::begin()
 
 void ButtonExtension::handle()
 {
+    // SET: short press on release -> AM/PM (or exit SoftAP); hold 3s -> toggle SoftAP provisioning
+    static unsigned long setHeldMs{0UL};
+    static bool setLongHandled{false};
+    if (rear.state == ButtonPress::SET && rear.pressed)
+    {
+        if (setHeldMs == 0UL)
+        {
+            setHeldMs = millis();
+            setLongHandled = false;
+        }
+        else if (!setLongHandled && millis() - setHeldMs >= 3000UL)
+        {
+            setLongHandled = true;
+            ConnectivityService::toggleHotspot();
+        }
+    }
+    else if (setHeldMs != 0UL)
+    {
+        if (!setLongHandled)
+        {
+            if (ConnectivityService::isHotspot())
+            {
+                ConnectivityService::exitHotspot();
+            }
+            else
+            {
+                config();
+            }
+        }
+        setHeldMs = 0UL;
+        setLongHandled = false;
+    }
+
     if (rear.ready)
     {
         rear.ready = false;
@@ -115,7 +152,13 @@ void __time_critical_func(ButtonExtension::onInterrupt)()
             ladder.high = ladder.idle * 3U / 4U;
             ladder.medium = ladder.idle * 2U / 3U;
             ladder.low = ladder.idle / 2U;
-            ladder.margin = static_cast<uint8_t>((ladder.high - ladder.medium) / 3U);
+            const uint8_t computed{static_cast<uint8_t>((ladder.high - ladder.medium) / 3U)};
+            const uint8_t floor{static_cast<uint8_t>(ladder.idle / 16U)};
+            ladder.margin = computed > floor ? computed : floor;
+            if (ladder.margin < 8U)
+            {
+                ladder.margin = 8U;
+            }
         }
     }
     active = (active == &rear) ? &top : &rear;
@@ -204,7 +247,29 @@ void ButtonExtension::alarm()
 
 void ButtonExtension::brightness() { DisplayService::setPower(!DisplayService::getPower()); }
 
-void ButtonExtension::config() {}
+void ButtonExtension::config()
+{
+    const bool _am{DisplayService::getPixel(DisplayService::Symbol::AM)};
+    const bool _pm{DisplayService::getPixel(DisplayService::Symbol::PM)};
+    if (_am && _pm)
+    {
+        DisplayService::setPixel(DisplayService::Symbol::AM, false);
+        DisplayService::setPixel(DisplayService::Symbol::PM, false);
+    }
+    else if (_am)
+    {
+        DisplayService::setPixel(DisplayService::Symbol::AM, false);
+        DisplayService::setPixel(DisplayService::Symbol::PM, true);
+    }
+    else if (_pm)
+    {
+        DisplayService::setPixel(DisplayService::Symbol::AM, true);
+    }
+    else
+    {
+        DisplayService::setPixel(DisplayService::Symbol::AM, true);
+    }
+}
 
 void ButtonExtension::cycle()
 {
@@ -221,10 +286,11 @@ void ButtonExtension::minus()
         DisplayService::setPower(true);
         return;
     }
-    const auto brightness{static_cast<uint8_t>(DisplayService::getBrightness())};
-    if (brightness != 0U)
+    const uint8_t current{static_cast<uint8_t>(DisplayService::getBrightness())};
+    const uint8_t next{BrightnessSteps::stepDown(current)};
+    if (next != current)
     {
-        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(brightness - 1U));
+        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(next));
     }
 }
 
@@ -235,12 +301,41 @@ void ButtonExtension::plus()
         DisplayService::setPower(true);
         return;
     }
-    const DisplayService::Brightness _brightness{DisplayService::getBrightness()};
-    if (_brightness != DisplayService::Brightness::DUTY14)
+    const uint8_t current{static_cast<uint8_t>(DisplayService::getBrightness())};
+    const uint8_t next{BrightnessSteps::stepUp(current)};
+    if (next != current)
     {
-        DisplayService::setBrightness(
-            static_cast<DisplayService::Brightness>(static_cast<unsigned int>(_brightness) + 1U));
+        DisplayService::setBrightness(static_cast<DisplayService::Brightness>(next));
     }
 }
 
-void ButtonExtension::snooze() { AlarmExtension::snooze(); }
+void ButtonExtension::snooze()
+{
+    if (AlarmExtension::isRinging())
+    {
+        AlarmExtension::snooze();
+        return;
+    }
+    if (!DisplayService::getPower())
+    {
+        if (PlaylistExtension::isPlaying())
+        {
+            PlaylistExtension::setPlay(false);
+        }
+        ModesService::setMode(EtaMode::name, true, false);
+        return;
+    }
+    const ModeModule *const current{ModesService::getMode()};
+    if (current != nullptr && current->name == EtaMode::name)
+    {
+        ModesService::setMode(ClockMode::name, true, false);
+    }
+    else
+    {
+        if (PlaylistExtension::isPlaying())
+        {
+            PlaylistExtension::setPlay(false);
+        }
+        ModesService::setMode(EtaMode::name, true, false);
+    }
+}

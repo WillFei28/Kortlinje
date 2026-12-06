@@ -69,4 +69,5 @@ public:
 
     [[nodiscard]] static bool isArmed1();
     [[nodiscard]] static bool isArmed2();
+    [[nodiscard]] static bool isRinging();
 };

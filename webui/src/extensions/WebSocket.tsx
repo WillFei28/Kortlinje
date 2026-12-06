@@ -4,6 +4,7 @@ import { DEVICE_HOSTNAME } from "../constants/secrets";
 import { name as ModeAnimationName, receiver as ModeAnimationReceiver } from "../modes/Animation";
 import { name as ModeCountdownName, receiver as ModeCountdownReceiver } from "../modes/Countdown";
 import { name as ModeDrawName, receiver as ModeDrawReceiver } from "../modes/Draw";
+import { name as ModeEtaName, receiver as ModeEtaReceiver } from "../modes/Eta";
 import { name as ModeTickerName, receiver as ModeTickerReceiver } from "../modes/Ticker";
 import { name as ModeWeatherName, receiver as ModeWeatherReceiver } from "../modes/Weather";
 import {
@@ -74,6 +75,7 @@ export const WebSocketmessages: ParentComponent = (props) => {
         json[ModeAnimationName] && ModeAnimationReceiver(json[ModeAnimationName]);
         json[ModeCountdownName] && ModeCountdownReceiver(json[ModeCountdownName]);
         json[ModeDrawName] && ModeDrawReceiver(json[ModeDrawName]);
+        json[ModeEtaName] && ModeEtaReceiver(json[ModeEtaName]);
         json[ModeTickerName] && ModeTickerReceiver(json[ModeTickerName]);
         json[ModeWeatherName] && ModeWeatherReceiver(json[ModeWeatherName]);
       } catch (err) {

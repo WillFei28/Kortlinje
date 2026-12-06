@@ -245,6 +245,8 @@ bool AlarmExtension::isArmed1() { return alarm1.armed; }
 
 bool AlarmExtension::isArmed2() { return alarm2.armed; }
 
+bool AlarmExtension::isRinging() { return state == State::RINGING; }
+
 void AlarmExtension::onReceive(JsonObjectConst payload, std::string_view source)
 {
     static_cast<void>(source);

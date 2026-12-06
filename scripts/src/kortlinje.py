@@ -15,6 +15,7 @@ from .config.version import VERSION
 from .extensions.mqtt import Mqtt
 from .extensions.ota import Ota
 from .firmware import Firmware
+from .modes.eta import Eta
 from .modes.weather import Weather
 from .services.webserver import WebServer
 
@@ -27,6 +28,7 @@ class Kortlinje:
     certificate: Certificate | None = None
     dependency: Dependency
     env: "Environment"
+    eta: Eta
     firmware: Firmware
     location: Location
     mqtt: Mqtt
@@ -51,6 +53,7 @@ class Kortlinje:
         self.board = Board(self.env)
         self.certificate = Certificate(self)
         self.dependency = Dependency(self)
+        self.eta = Eta(self)
         self.firmware = Firmware(self)
         self.location = Location(self)
         self.mqtt = Mqtt(self)
@@ -100,6 +103,7 @@ class Kortlinje:
         self.mqtt.configure()
         self.ota.configure()
         self.time.configure()
+        self.eta.configure()
         self.weather.configure()
 
     def finalize(self) -> None:
